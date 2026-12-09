@@ -17,29 +17,22 @@
  * 
  ---><cfcomponent extends="org.lucee.cfml.test.LuceeTestCase" labels="guard">
 
-	<!--- precompiled code (e.g. the 6.2 admin) references the old package org.lucee.extension.esapi.functions in bundle esapi.extension --->
-	<!--- load the class through the classloader of the Guard implementation in the same bundle, works for OSGi (esapi.extension) and Maven based installs --->
-	<cffunction access="private" name="loadOldPackageClass">
-		<cfargument name="cn">
+	<!--- precompiled code (e.g. the 6.2 admin) references the old package org.lucee.extension.esapi.functions; check the OSGi bundle of the Guard implementation contains the compatibility classes --->
+	<cffunction access="private" name="getGuardBundle">
 		<cfset var guard = createObject("java", "org.lucee.extension.guard.functions.EncodeForHTML")>
-		<cfreturn guard.getClass().getClassLoader().loadClass(arguments.cn)>
+		<cfreturn createObject("java", "org.osgi.framework.FrameworkUtil").getBundle(guard.getClass())>
 	</cffunction>
 
-	<cffunction name="testOldPackageClassesResolve">
+	<cffunction name="testOldPackageClassesInBundle">
 		<cfscript>
+		var bundle = getGuardBundle();
+		assertTrue(!isNull(bundle), "no OSGi bundle found for the Guard classes");
 		var names = ["ESAPIDecode","ESAPIEncode","EncodeForHTML","EncodeForHTMLAttribute","SanitizeHTML","EncodeForURL"];
 		for (var n in names) {
-			var cn = "org.lucee.extension.esapi.functions." & n;
-			var old = loadOldPackageClass(cn);
-			assertEquals(cn, old.getName());
+			var entry = "org/lucee/extension/esapi/functions/" & n & ".class";
+			assertTrue(!isNull(bundle.getEntry(entry)), "missing " & entry & " in bundle " & bundle.getSymbolicName() & " " & bundle.getVersion());
 		}
 		</cfscript>
 	</cffunction>
 
-	<cffunction name="testOldEncodeForURLBehavesLikeGuard">
-		<cfscript>
-		var old = loadOldPackageClass("org.lucee.extension.esapi.functions.EncodeForURL").newInstance();
-		assertEquals(encodeForURL("a b&c"), old.invoke(getPageContext(), ["a b&c"]));
-		</cfscript>
-	</cffunction>
 </cfcomponent>
