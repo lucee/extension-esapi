@@ -18,12 +18,25 @@
  ---><cfcomponent extends="org.lucee.cfml.test.LuceeTestCase" labels="guard">
 
 	<!--- precompiled code (e.g. the 6.2 admin) references the old package org.lucee.extension.esapi.functions in bundle esapi.extension --->
+	<!--- the bundle is referenced as esapi.extension (OSGi, 6.2) or via Maven coordinates org.lucee:esapi (7+) --->
+	<cffunction access="private" name="loadOldPackageClass">
+		<cfargument name="cn">
+		<cfset var bundle = "">
+		<cfloop array="#["esapi.extension","org.lucee:esapi"]#" index="bundle">
+			<cftry>
+				<cfreturn createObject("java", arguments.cn, bundle)>
+				<cfcatch></cfcatch>
+			</cftry>
+		</cfloop>
+		<cfreturn createObject("java", arguments.cn)>
+	</cffunction>
+
 	<cffunction name="testOldPackageClassesResolve">
 		<cfscript>
 		var names = ["ESAPIDecode","ESAPIEncode","EncodeForHTML","EncodeForHTMLAttribute","SanitizeHTML","EncodeForURL"];
 		for (var n in names) {
 			var cn = "org.lucee.extension.esapi.functions." & n;
-			var old = createObject("java", cn, "esapi.extension");
+			var old = loadOldPackageClass(cn);
 			assertEquals("org.lucee.extension.esapi.functions." & n, old.getClass().getName());
 		}
 		</cfscript>
@@ -31,7 +44,7 @@
 
 	<cffunction name="testOldEncodeForURLBehavesLikeGuard">
 		<cfscript>
-		var old = createObject("java", "org.lucee.extension.esapi.functions.EncodeForURL", "esapi.extension");
+		var old = loadOldPackageClass("org.lucee.extension.esapi.functions.EncodeForURL");
 		assertEquals(encodeForURL("a b&c"), old.invoke(getPageContext(), ["a b&c"]));
 		</cfscript>
 	</cffunction>
