@@ -22,7 +22,8 @@
 		<cfscript>
 		var names = ["ESAPIDecode","ESAPIEncode","EncodeForHTML","EncodeForHTMLAttribute","SanitizeHTML","EncodeForURL"];
 		for (var n in names) {
-			var old = new java:("org.lucee.extension.esapi.functions." & n)("esapi.extension");
+			var cn = "org.lucee.extension.esapi.functions." & n;
+			var old = createObject("java", cn, "esapi.extension");
 			assertEquals("org.lucee.extension.esapi.functions." & n, old.getClass().getName());
 		}
 		</cfscript>
@@ -30,7 +31,7 @@
 
 	<cffunction name="testOldEncodeForURLBehavesLikeGuard">
 		<cfscript>
-		var old = new java:org.lucee.extension.esapi.functions.EncodeForURL("esapi.extension");
+		var old = createObject("java", "org.lucee.extension.esapi.functions.EncodeForURL", "esapi.extension");
 		assertEquals(encodeForURL("a b&c"), old.invoke(getPageContext(), ["a b&c"]));
 		</cfscript>
 	</cffunction>
